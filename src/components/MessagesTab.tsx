@@ -5,7 +5,7 @@
  * 消息页
  * 结构（两层，互不混淆）：
  *   一级：消息通知 / 告警消息  —— 两类消息并列
- *      · 消息通知：报告推送（天盈AI体检 / 经营分析 / 策略运行，点击直达报告详情）
+ *      · 消息通知：报告推送（天盈AI收益分析 / 经营分析 / 策略运行，点击直达报告详情）
  *                 + AI 策略开通提醒 + AI 策略到期提醒
  *      · 告警消息：设备告警
  *   二级（仅告警分支内）：未恢复 / 已恢复 —— 告警的处置状态
@@ -261,7 +261,7 @@ export const MessagesTab: React.FC<MessagesTabProps> = ({ onOpenReport }) => {
                           <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0 animate-pulse" />
                         )}
                       </div>
-                      <p className="text-[10px] text-gray-500 leading-relaxed mt-1 line-clamp-2">{m.desc}</p>
+                      <p className="text-[10px] text-gray-500 leading-relaxed mt-1 line-clamp-2 whitespace-pre-line">{m.desc}</p>
                       <span className="text-[9px] text-gray-400 font-mono mt-1 block">{m.time}</span>
                     </div>
                   </>

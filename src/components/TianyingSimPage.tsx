@@ -2,9 +2,9 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * 天盈 AI 站点策略&收益体检报告（小程序端）
+ * 天盈 AI 策略体检报告（小程序端）
  * --------------------------------------------------------------------------
- * 按 PC 端（微网首页改版 2.0）最终形态对齐，读法是「体检报告」而非「说明书」：
+ * 按 PC 端（微网首页改版 2.0）最终形态对齐，读法是「先证明再看账」而非「说明书」：
  *   先看一天的真实曲线 → 认可动作 → 再算这个月多赚多少 → 九项指标逐条核验
  *
  *   1 典型日：天盈 AI 发现了什么？   三个日期按钮 / 逐 15min 双轴曲线 / 4 行单日对照
@@ -483,7 +483,7 @@ export const TianyingSimPage: React.FC<TianyingSimPageProps> = ({
             <div className="flex items-center gap-1.5">
               <BrainCircuit className="w-3.5 h-3.5 text-white" />
               <span className="text-[9px] font-black text-white/85 tracking-wide">
-                TIANYING AI · SITE DIAGNOSIS
+                TIANYING AI · STRATEGY DIAGNOSIS
               </span>
             </div>
             <h1 className="text-[16px] font-black text-white tracking-tight mt-1.5 leading-snug">

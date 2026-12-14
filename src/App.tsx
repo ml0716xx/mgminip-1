@@ -45,7 +45,7 @@ export default function App() {
   /** 开通状态变更（仅工作台的三态演示开关用） */
   const handleAiStatusChange = (s: AiActivationStatus) => {
     setAiStatus(s);
-    // 试用期统一按 30 天口径（体检报告、消息通知、开通说明一致）
+    // 试用期统一按 30 天口径（收益分析报告、消息通知、开通说明一致）
     showToast(
       s === 'trial'
         ? '已开通 AI 策略试用'
@@ -65,7 +65,7 @@ export default function App() {
   };
 
   // Handle Menu Clicking
-  // 注意：天盈 AI 站点策略&收益体检报告已不设功能页入口（原「策略管理」内的卡片已移除），
+  // 注意：天盈 AI 收益分析报告已不设功能页入口（原「策略管理」内的卡片已移除），
   // 唯一入口是「消息」→ 消息通知里的推送卡片。
   const handleSelectFeature = (featureId: string) => {
     if (featureId === 'strategy_report') {

@@ -5,7 +5,7 @@
  * 消息通知 · 数据层
  * --------------------------------------------------------------------------
  * 「消息通知」一级分类下的全部推送类型（共 6 类）：
- *   1. 天盈 AI 站点策略&收益体检报告送达  kind = report   target = tianying_sim
+ *   1. 天盈 AI 策略体检报告送达         kind = report   target = tianying_sim
  *   2. 经营分析报告生成              kind = report   target = business_report
  *   3. 策略运行报告生成              kind = report   target = strategy_report
  *   4. AI 策略开通（试运行 / 正式）  kind = activation
@@ -16,10 +16,14 @@
  *   → 昨天 正式运行即将到期 / 经营报告生成 → 今天 体检报告推送
  *
  * 未读数由 unreadNoticeCount 派生（小程序底部「消息」红点用它），不要在组件里写死。
- * 体检报告的金额从 tianyingSimData 派生，与报告正文同源，不在这里写死。
+ * 推送文案只做「有什么、去哪看」，不搬运报告里的数字与结论——
+ * 通知栏一行字说不清，说一半反而误导，具体结论留给报告正文。
  */
 
-import { TY_SIM_DELTA, fmt } from './tianyingSimData';
+import { TY_META } from './tianyingSimData';
+
+/** 报告期 → 「2026 年 09 月」：月份跟着报告正文走，不在这里手写 */
+const periodCn = TY_META.periodLabel.replace(/(\d{4})年(\d{2})月/, '$1 年$2 月');
 
 export type NoticeTarget = 'tianying_sim' | 'business_report' | 'strategy_report';
 
@@ -43,12 +47,10 @@ export const NOTICE_MESSAGES: NoticeMsg[] = [
   {
     id: 101,
     kind: 'report',
-    title: '天盈 AI 站点策略&收益体检报告已送达',
+    title: '天盈 AI 策略体检报告',
     time: '今天 08:00',
-    desc: `2026-09 站点策略体检已完成：储能多赚 ${fmt(TY_SIM_DELTA.storageDiff, 0)} 元、光伏少 ${fmt(
-      Math.abs(TY_SIM_DELTA.pvDiff),
-      0,
-    )} 元，一个月净多 ${fmt(TY_SIM_DELTA.net, 0)} 元。点击查看典型日曲线与九项指标。`,
+    /* 30 字在 10px 行宽里会正好卡在「策/略」中间折断，按句读断行，别让它折词 */
+    desc: `${periodCn}策略体检已完成，\n点击查看收益变化与 AI 策略对比明细。`,
     target: 'tianying_sim',
     badge: '天盈 AI',
     unread: true,
