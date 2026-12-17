@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * 天盈 AI 策略体检报告（小程序端）
+ * 天盈 AI 站点策略&收益体检报告（小程序端）
  * --------------------------------------------------------------------------
  * 按 PC 端（微网首页改版 2.0）最终形态对齐，读法是「先证明再看账」而非「说明书」：
  *   先看一天的真实曲线 → 认可动作 → 再算这个月多赚多少 → 九项指标逐条核验
@@ -50,7 +50,7 @@ import {
   TY_CASE_CURVES,
   TY_CURVE_TEXT,
   PRICE_DOMAIN_MAX,
-  PRICE_RANGE_TEXT,
+  PW_STATE,
   CaseDayPoint,
   fmt,
   fmtSigned,
@@ -186,25 +186,61 @@ const MetricGroup: React.FC<{ title: string; rows: CompareRow[] }> = ({ title, r
   </div>
 );
 
-// ==================== 点按读价（小程序无 hover，改点按） ====================
-const PriceTip: React.FC<any> = ({ active, payload }) => {
+/** 电价档位：中文名 + 色点（key 与 TY_PRICE.tou 对应） */
+const TIER_META: Record<string, { label: string; color: string }> = {
+  peak: { label: '峰', color: '#F87171' },
+  flat: { label: '平', color: '#60A5FA' },
+  valley: { label: '谷', color: '#34D399' },
+};
+
+const pwText = (v: number) => (v === 0 ? '0.0' : `${v > 0 ? '+' : ''}${v.toFixed(1)}`);
+const pwState = (v: number) => (v > 0 ? PW_STATE.charge : v < 0 ? PW_STATE.discharge : PW_STATE.idle);
+
+// ==================== 点按读数（小程序无 hover，改点按） ====================
+/* 两列平铺 6 项，顺序与图例一致：两条电价 → 两条功率 → 两条 SOC。
+   手机上每格标签在上、数值在下，否则「实际运行 · 储能功率 -307.2 kW」一行塞不进半屏。 */
+const PriceTip: React.FC<any> = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload as CaseDayPoint;
   if (!p) return null;
+  const tier = TIER_META[p.tier] ?? TIER_META.flat;
+  const T = TY_CURVE_TEXT;
+  const cells: { key: string; label: string; value: string; tag?: string; color?: string }[] = [
+    { key: 'buy', label: T.legend.buyPrice, value: `${fmt(p.buyPrice, 4)} 元/kWh` },
+    { key: 'sell', label: T.legend.sellPrice, value: `${fmt(p.sellPrice, 4)} 元/kWh` },
+    { key: 'realPower', label: T.legend.realPower, value: `${pwText(p.real)} kW`, tag: pwState(p.real) },
+    { key: 'simPower', label: T.legend.simPower, value: `${pwText(p.sim)} kW`, tag: pwState(p.sim), color: C.blue },
+    { key: 'realSoc', label: T.legend.realSoc, value: `${p.socReal.toFixed(1)} %` },
+    { key: 'simSoc', label: T.legend.simSoc, value: `${p.socSim.toFixed(1)} %` },
+  ];
   return (
     <div className="rounded-lg bg-white/96 border border-gray-200 shadow-md px-2 py-1.5">
-      <div className="text-[8px] font-black font-mono" style={{ color: INK.second }}>
-        {p.time}
+      <div className="flex items-center gap-1 text-[8px] font-black font-mono" style={{ color: INK.second }}>
+        {label ?? p.time}
+        <span className="flex items-center gap-0.5 font-bold" style={{ color: INK.muted }}>
+          <span className="w-1.5 h-1.5 rounded-xs" style={{ background: tier.color }} />
+          {tier.label}段
+        </span>
       </div>
-      <div className="text-[8px] font-bold mt-0.5" style={{ color: INK.body }}>
-        下网购电{' '}
-        <span className="font-mono font-black">{fmt(p.buyPrice, 4)}</span>
-        <span style={{ color: INK.muted }}> 元/kWh</span>
-      </div>
-      <div className="text-[8px] font-bold" style={{ color: INK.body }}>
-        上网电价{' '}
-        <span className="font-mono font-black">{fmt(p.sellPrice, 4)}</span>
-        <span style={{ color: INK.muted }}> 元/kWh</span>
+      <div className="grid grid-cols-2 gap-x-2.5 gap-y-1 mt-1">
+        {cells.map((c) => (
+          <div key={c.key} className="min-w-0">
+            <div className="text-[7px] font-bold leading-tight truncate" style={{ color: INK.muted }}>
+              {c.label}
+            </div>
+            <div
+              className="text-[8px] font-mono font-black leading-tight whitespace-nowrap"
+              style={{ color: c.color ?? INK.body }}
+            >
+              {c.value}
+              {c.tag && (
+                <span className="ml-0.5 font-bold" style={{ color: INK.muted }}>
+                  {c.tag}
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -213,10 +249,9 @@ const PriceTip: React.FC<any> = ({ active, payload }) => {
 // ==================== 典型日逐 15min 曲线 ====================
 const CaseDayCurve: React.FC<{
   points: CaseDayPoint[];
-  date: string;
   totalDiff: number;
   storageDiff: number;
-}> = ({ points, date, totalDiff, storageDiff }) => {
+}> = ({ points, totalDiff, storageDiff }) => {
   const T = TY_CURVE_TEXT;
 
   const metrics = [
@@ -230,10 +265,11 @@ const CaseDayCurve: React.FC<{
       <div className="px-3 py-2.5 border-b bg-slate-50/50" style={{ borderColor: INK.line }}>
         <div className="flex items-start justify-between gap-x-2 gap-y-1.5 flex-wrap">
           <div
+            id="sim_curve_title"
             className="text-[10px] font-black leading-snug"
             style={{ color: INK.body }}
           >
-            {T.chartTitle} · {date}
+            {T.chartTitle}
           </div>
           <div className="flex items-center gap-3 shrink-0 ml-auto">
             {metrics.map((m, i) => (
@@ -258,7 +294,7 @@ const CaseDayCurve: React.FC<{
 
       {/* 曲线本体：面积在下（电价）、折线在上（功率 + SOC） */}
       <div className="px-1 pt-2">
-        <div className="h-[196px] w-full">
+        <div id="sim_curve_chart" className="h-[196px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={points} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
               <defs>
@@ -375,7 +411,10 @@ const CaseDayCurve: React.FC<{
       </div>
 
       {/* 图例 6 项：两个电价色块 → 实际运行功率 → AI 策略功率 → 实际运行 SOC → AI 策略 SOC */}
-      <div className="px-3 pt-1 pb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <div
+        id="sim_curve_legend"
+        className="px-3 pt-1 pb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1"
+      >
         <span
           className="flex items-center gap-1 text-[8px] font-bold"
           style={{ color: INK.second }}
@@ -388,11 +427,7 @@ const CaseDayCurve: React.FC<{
               borderTop: '1px solid rgba(148,163,184,.75)',
             }}
           />
-          {T.legend.buyPrice}{' '}
-          <span className="font-mono font-black" style={{ color: INK.body }}>
-            {fmt(PRICE_RANGE_TEXT.buyMin, 4)}–{fmt(PRICE_RANGE_TEXT.buyMax, 4)}
-          </span>{' '}
-          元/kWh
+          {T.legend.buyPrice}
         </span>
         <span
           className="flex items-center gap-1 text-[8px] font-bold"
@@ -405,11 +440,7 @@ const CaseDayCurve: React.FC<{
               borderTop: `1px dashed ${C.green}`,
             }}
           />
-          {T.legend.sellPrice}{' '}
-          <span className="font-mono font-black" style={{ color: INK.body }}>
-            {fmt(PRICE_RANGE_TEXT.sell, 4)}
-          </span>{' '}
-          元/kWh
+          {T.legend.sellPrice}
         </span>
         {[
           { color: C.realPower, label: T.legend.realPower, solid: true },
@@ -531,7 +562,6 @@ export const TianyingSimPage: React.FC<TianyingSimPageProps> = ({
             <div className="mt-2.5">
               <CaseDayCurve
                 points={TY_CASE_CURVES[caseDay.date] ?? []}
-                date={caseDay.date}
                 totalDiff={caseDay.totalDiff}
                 storageDiff={caseDay.storageDiff}
               />
@@ -613,44 +643,46 @@ export const TianyingSimPage: React.FC<TianyingSimPageProps> = ({
               </div>
             </div>
 
-            {/* 增量来源：两行归因 + 一行合计，金额全部由 KPI 派生 */}
+            {/* 增量来源：只留分类 + 数字，一行横排，合计前竖线分隔（金额由 KPI 派生） */}
             <div
+              id="sim_incremental"
               className="rounded-xl border overflow-hidden mt-2.5"
               style={{ borderColor: INK.line }}
             >
-              {TY_SIM_WHY.map((w) => (
-                <div
-                  key={w.title}
-                  className="px-2.5 py-2 border-b flex items-start justify-between gap-2"
-                  style={{ borderColor: INK.line }}
-                >
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-black" style={{ color: INK.body }}>
+              <div
+                className="px-2.5 py-1.5 bg-slate-50/60 border-b flex items-center justify-between"
+                style={{ borderColor: INK.line }}
+              >
+                <span className="text-[9px] font-black" style={{ color: INK.second }}>
+                  增量来源
+                </span>
+                <span className="text-[8px] font-bold" style={{ color: INK.muted }}>
+                  单位：元 / 月，全月口径
+                </span>
+              </div>
+              <div className="px-2.5 py-2 flex items-baseline gap-x-3 gap-y-1 flex-wrap">
+                {TY_SIM_WHY.map((w) => (
+                  <span key={w.title} className="flex items-baseline gap-1 whitespace-nowrap">
+                    <span className="text-[9px] font-black" style={{ color: INK.second }}>
                       {w.title}
-                    </div>
-                    <p className="text-[9px] font-bold leading-snug mt-0.5" style={{ color: INK.muted }}>
-                      {w.brief}
-                    </p>
-                  </div>
-                  <span
-                    className="text-[11px] font-black font-mono shrink-0"
-                    style={{ color: w.amount > 0 ? C.red : C.green }}
-                  >
-                    {fmtSigned(w.amount, 0)}
-                    <span className="text-[8px] font-bold ml-0.5" style={{ color: INK.muted }}>
-                      元
+                    </span>
+                    <span
+                      className="text-[11px] font-black font-mono"
+                      style={{ color: w.amount > 0 ? C.red : C.green }}
+                    >
+                      {fmtSigned(w.amount, 0)}
                     </span>
                   </span>
-                </div>
-              ))}
-              <div className="px-2.5 py-2 bg-slate-50/70 flex items-center justify-between">
-                <span className="text-[10px] font-black" style={{ color: INK.body }}>
-                  合计
-                </span>
-                <span className="text-[12px] font-black font-mono" style={{ color: C.red }}>
-                  {fmtSigned(TY_SIM_DELTA.net, 0)}
-                  <span className="text-[8px] font-bold ml-0.5" style={{ color: INK.muted }}>
-                    元 / 月（全月口径）
+                ))}
+                <span
+                  className="flex items-baseline gap-1 pl-3 border-l whitespace-nowrap"
+                  style={{ borderColor: INK.line }}
+                >
+                  <span className="text-[9px] font-black" style={{ color: INK.body }}>
+                    合计
+                  </span>
+                  <span className="text-[11px] font-black font-mono" style={{ color: C.red }}>
+                    {fmtSigned(TY_SIM_DELTA.net, 0)}
                   </span>
                 </span>
               </div>

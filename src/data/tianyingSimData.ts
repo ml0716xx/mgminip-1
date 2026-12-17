@@ -1,5 +1,5 @@
 /* ==========================================================================
-   天盈 AI 策略体检报告 · 数据层（小程序端）
+   天盈 AI 站点策略&收益体检报告 · 数据层（小程序端）
    --------------------------------------------------------------------------
    与 web 端 -2.0 的天盈 AI 报告同源，数字逐项一致。
 
@@ -17,9 +17,9 @@ import { STATION } from './stationData';
 /* 站点口径取自 stationData 单一真源，与经营分析报告 / 小程序顶部完全一致 */
 export const TY_META = {
   /** 报告全名 */
-  title: '天盈 AI 策略体检报告',
+  title: '天盈 AI 站点策略&收益体检报告',
   /** 入口按钮 */
-  entryLabel: '天盈AI策略体检报告',
+  entryLabel: '天盈AI策略运行体检报告',
   /** 报告头徽章 */
   badge: '站点策略体检',
   station: STATION.name,
@@ -89,24 +89,13 @@ export const TY_SIM_ROWS: {
 export const SIM_GROUPS = ['电量类', '收益类'] as const;
 
 /**
- * 增量来源：金额由 TY_SIM_DELTA 派生，不在文案里写死。
+ * 增量来源：只留分类 + 金额，不写解释文字（解释留给三段正文）。
+ * 金额由 TY_SIM_DELTA 派生，不在文案里写死。
  * 储能 +8150、光伏 -320，合计 +7830 —— 三项天然对得上。
  */
-export const TY_SIM_WHY: {
-  title: string;
-  amount: number;
-  brief: string;
-}[] = [
-  {
-    title: '储能',
-    amount: TY_SIM_DELTA.storageDiff,
-    brief: `低谷充、高峰放，单位放电净收益 ${TY_SIM_KPI.unit.real.toFixed(3)} → ${TY_SIM_KPI.unit.sim.toFixed(3)} 元/kWh`,
-  },
-  {
-    title: '光伏',
-    amount: TY_SIM_DELTA.pvDiff,
-    brief: '消纳率已 98.55%，余电上网与自用各挪 26 kWh',
-  },
+export const TY_SIM_WHY: { title: string; amount: number }[] = [
+  { title: '储能', amount: TY_SIM_DELTA.storageDiff },
+  { title: '光伏', amount: TY_SIM_DELTA.pvDiff },
 ];
 
 /* ---------------------------- 分时电价 ---------------------------- */
@@ -128,12 +117,8 @@ const TIER_PRICE: Record<string, number> = Object.fromEntries(
 export const PRICE_DOMAIN_MAX =
   Math.max(...TY_PRICE.tou.map((t) => t.price), TY_PRICE.salePrice) * 1.12;
 
-/** 图例用的电价区间文案 */
-export const PRICE_RANGE_TEXT = {
-  buyMin: Math.min(...TY_PRICE.tou.map((t) => t.price)),
-  buyMax: Math.max(...TY_PRICE.tou.map((t) => t.price)),
-  sell: TY_PRICE.salePrice,
-} as const;
+/** 图例/提示里功率后的状态标注 */
+export const PW_STATE = { charge: '充电', discharge: '放电', idle: '待机' } as const;
 
 /* ---------------------------- 典型日 ---------------------------- */
 interface CaseRow {

@@ -206,9 +206,12 @@ export const PhaseImbalanceCard: React.FC = () => {
           <span className="w-1 h-3 bg-emerald-500 rounded-xs" />
           <span className="text-[10px] font-black text-emerald-700">分析</span>
         </div>
-        <p className="text-[10px] text-gray-600 leading-relaxed">
-          收益不是每天都一样。阴天光伏出力不足、储能不动，防逆流边界碰不到，当天就没有额外收益 ——
-          全月 30 天里真正吃到裕量的只有 {month.activeDays} 天，其余接近 0。
+        <p id="phase_analysis" className="text-[10px] text-gray-600 leading-relaxed">
+          本月有效治理天数{' '}
+          <span className="font-mono font-black text-gray-900">{month.activeDays}</span> 天，累计释放电量{' '}
+          <span className="font-mono font-black text-gray-900">{month.totalEnergy.toFixed(0)}</span>{' '}
+          度，共累计节约电费{' '}
+          <span className="font-mono font-black text-gray-900">{month.totalSaving.toLocaleString()}</span> 元。
         </p>
       </div>
 
